@@ -2,8 +2,8 @@
 /**
  * Plugin Name: Auto Blog IA (Demo)
  * Plugin URI: https://mintuicion.com
- * Description: Versión de demostración de Auto Blog IA. Genera borradores en bloques nativos de Gutenberg con Google Gemini a partir de una cola de temas, en segundo plano. Limitada a efectos de portafolio.
- * Version: 0.1.0-demo
+ * Description: Demo version of Auto Blog IA. Generates draft posts as native Gutenberg blocks with Google Gemini from a topic queue, in the background. Limited for portfolio purposes.
+ * Version: 0.2.0-demo
  * Requires at least: 6.5
  * Requires PHP: 7.4
  * Author: Juan Jiménez-Castellanos-Carmona (Mintuicion)
@@ -11,6 +11,7 @@
  * License: Proprietary - All rights reserved
  * License URI: https://mintuicion.com
  * Text Domain: auto-blog-ia-demo
+ * Domain Path: /languages
  */
 
 /*
@@ -25,22 +26,24 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Demo reducida: mantiene la arquitectura del plugin completo (cola, programación,
- * bloqueo, registro, panel de administración y generación a bloques) con un único
- * proveedor de IA y límites de demostración.
+ * Reduced demo: keeps the architecture of the full plugin (queue, scheduling,
+ * lock, log, admin panel and block generation) with a single AI provider and
+ * demo limits. All user-facing strings are translatable (text domain
+ * "auto-blog-ia-demo"); English is the source language and Spanish is bundled.
  */
 final class ABIAD {
 
-	const VERSION   = '0.1.0-demo';
-	const HOOK      = 'abiad_cron_run';
-	const OPT       = 'abiad_settings';
-	const QUEUE     = 'abiad_queue';
-	const LOG       = 'abiad_log';
-	const SCHED     = 'abiad_schedule';
-	const LOCK      = 'abiad_lock';
-	const COUNT     = 'abiad_count';
+	const VERSION = '0.2.0-demo';
+	const DOMAIN  = 'auto-blog-ia-demo';
+	const HOOK    = 'abiad_cron_run';
+	const OPT     = 'abiad_settings';
+	const QUEUE   = 'abiad_queue';
+	const LOG     = 'abiad_log';
+	const SCHED   = 'abiad_schedule';
+	const LOCK    = 'abiad_lock';
+	const COUNT   = 'abiad_count';
 
-	/** Límites de la versión de demostración. */
+	/** Demo limits. */
 	const MAX_QUEUE = 5;
 	const MAX_POSTS = 10;
 
@@ -54,6 +57,8 @@ final class ABIAD {
 	}
 
 	private function __construct() {
+		add_action( 'init', array( $this, 'load_textdomain' ) );
+		add_filter( 'load_textdomain_mofile', array( $this, 'mofile_fallback' ), 10, 2 );
 		add_action( 'admin_menu', array( $this, 'menu' ) );
 		add_action( self::HOOK, array( $this, 'cron_run' ) );
 		foreach ( array( 'save_settings', 'save_queue', 'save_schedule', 'run_now', 'clear_log', 'test_ai' ) as $a ) {
@@ -62,32 +67,60 @@ final class ABIAD {
 	}
 
 	/* ==================================================================
-	 * AJUSTES
+	 * INTERNATIONALIZATION
 	 * ================================================================== */
 
-	public static function defaults() {
+	public function load_textdomain() {
+		load_plugin_textdomain( self::DOMAIN, false, dirname( plugin_basename( __FILE__ ) ) . '/languages' );
+	}
+
+	/**
+	 * Any Spanish locale (es_MX, es_AR, ...) without its own file falls back
+	 * to the bundled es_ES translation.
+	 */
+	public function mofile_fallback( $mofile, $domain ) {
+		if ( self::DOMAIN === $domain && ! file_exists( $mofile ) && 0 === strpos( basename( $mofile ), self::DOMAIN . '-es_' ) ) {
+			$fallback = plugin_dir_path( __FILE__ ) . 'languages/' . self::DOMAIN . '-es_ES.mo';
+			if ( file_exists( $fallback ) ) {
+				return $fallback;
+			}
+		}
+		return $mofile;
+	}
+
+	private function is_spanish_site() {
+		return 0 === strpos( determine_locale(), 'es' );
+	}
+
+	/* ==================================================================
+	 * SETTINGS
+	 * ================================================================== */
+
+	public function defaults() {
+		$es = $this->is_spanish_site();
 		return array(
 			'gemini_key'   => '',
 			'gemini_model' => 'gemini-flash-latest',
-			'language'     => 'español de España',
-			'tone'         => 'cercano y profesional',
+			// These two are sent to the AI as-is, so they follow the site language.
+			'language'     => $es ? 'español de España' : 'English',
+			'tone'         => $es ? 'cercano y profesional' : 'friendly and professional',
 			'site_context' => '',
 			'words'        => 800,
 			'post_status'  => 'draft',
 		);
 	}
 
-	/** Las claves pueden fijarse en wp-config.php; esa definición tiene prioridad. */
+	/** The API key may be set in wp-config.php; that definition takes priority. */
 	private function opt( $key ) {
 		if ( 'gemini_key' === $key && defined( 'ABIAD_GEMINI_KEY' ) && ABIAD_GEMINI_KEY ) {
 			return ABIAD_GEMINI_KEY;
 		}
-		$o = wp_parse_args( get_option( self::OPT, array() ), self::defaults() );
+		$o = wp_parse_args( get_option( self::OPT, array() ), $this->defaults() );
 		return isset( $o[ $key ] ) ? $o[ $key ] : '';
 	}
 
 	/* ==================================================================
-	 * MENÚ Y PÁGINA DE ADMINISTRACIÓN
+	 * MENU AND ADMIN PAGE
 	 * ================================================================== */
 
 	public function menu() {
@@ -96,7 +129,7 @@ final class ABIAD {
 
 	private function guard( $action ) {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( 'Sin permisos.', 403 );
+			wp_die( esc_html__( 'You do not have permission to do this.', 'auto-blog-ia-demo' ), 403 );
 		}
 		check_admin_referer( 'abiad_' . $action );
 	}
@@ -127,11 +160,11 @@ final class ABIAD {
 			return;
 		}
 		$tabs = array(
-			'settings' => 'Ajustes',
-			'queue'    => 'Cola de temas',
-			'schedule' => 'Programación',
-			'log'      => 'Registro',
-			'about'    => 'Acerca de la demo',
+			'settings' => __( 'Settings', 'auto-blog-ia-demo' ),
+			'queue'    => __( 'Topic queue', 'auto-blog-ia-demo' ),
+			'schedule' => __( 'Schedule', 'auto-blog-ia-demo' ),
+			'log'      => __( 'Log', 'auto-blog-ia-demo' ),
+			'about'    => __( 'About this demo', 'auto-blog-ia-demo' ),
 		);
 		$tab  = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'settings'; // phpcs:ignore WordPress.Security.NonceVerification
 		if ( ! isset( $tabs[ $tab ] ) ) {
@@ -143,7 +176,16 @@ final class ABIAD {
 			$cls = ! empty( $_GET['abiad_ok'] ) ? 'notice-success' : 'notice-error'; // phpcs:ignore WordPress.Security.NonceVerification
 			echo '<div class="notice ' . esc_attr( $cls ) . ' is-dismissible"><p>' . esc_html( wp_unslash( $_GET['abiad_msg'] ) ) . '</p></div>'; // phpcs:ignore WordPress.Security.NonceVerification
 		}
-		echo '<div class="notice notice-info inline"><p><strong>Versión de demostración.</strong> Límites: ' . (int) self::MAX_QUEUE . ' temas en cola y ' . (int) self::MAX_POSTS . ' entradas generadas en total (' . (int) get_option( self::COUNT, 0 ) . ' usadas).</p></div>';
+		echo '<div class="notice notice-info inline"><p><strong>' . esc_html__( 'Demo version.', 'auto-blog-ia-demo' ) . '</strong> '
+			. esc_html(
+				sprintf(
+					/* translators: 1: max topics in queue, 2: max generated posts, 3: posts generated so far */
+					__( 'Limits: %1$d topics in the queue and %2$d generated posts in total (%3$d used).', 'auto-blog-ia-demo' ),
+					self::MAX_QUEUE,
+					self::MAX_POSTS,
+					(int) get_option( self::COUNT, 0 )
+				)
+			) . '</p></div>';
 
 		echo '<h2 class="nav-tab-wrapper">';
 		foreach ( $tabs as $k => $label ) {
@@ -156,7 +198,7 @@ final class ABIAD {
 		}
 		echo '</h2>';
 		call_user_func( array( $this, 'tab_' . $tab ) );
-		echo '<hr><p style="color:#646970">Auto Blog IA Demo v' . esc_html( self::VERSION ) . ' · Desarrollado por <strong>Juan Jiménez-Castellanos-Carmona</strong> (Mintuicion) · <a href="https://mintuicion.com" target="_blank" rel="noopener">mintuicion.com</a></p>';
+		echo '<hr><p style="color:#646970">Auto Blog IA Demo v' . esc_html( self::VERSION ) . ' · ' . esc_html__( 'Developed by', 'auto-blog-ia-demo' ) . ' <strong>Juan Jiménez-Castellanos-Carmona</strong> (Mintuicion) · <a href="https://mintuicion.com" target="_blank" rel="noopener">mintuicion.com</a></p>';
 		echo '</div>';
 	}
 
@@ -164,87 +206,111 @@ final class ABIAD {
 		$locked = defined( 'ABIAD_GEMINI_KEY' ) && ABIAD_GEMINI_KEY;
 		$has    = $locked || '' !== (string) $this->opt( 'gemini_key' );
 		$status = (string) $this->opt( 'post_status' );
+		$link   = '<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>';
 
 		$this->form_open( 'save_settings' );
 		echo '<table class="form-table" role="presentation">';
 
-		echo '<tr><th scope="row">Clave de API de Gemini</th><td>';
+		echo '<tr><th scope="row">' . esc_html__( 'Gemini API key', 'auto-blog-ia-demo' ) . '</th><td>';
 		if ( $locked ) {
-			echo '<em>Definida en wp-config.php (ABIAD_GEMINI_KEY)</em>';
+			echo '<em>' . esc_html__( 'Defined in wp-config.php (ABIAD_GEMINI_KEY)', 'auto-blog-ia-demo' ) . '</em>';
 		} else {
 			printf(
 				'<input type="password" name="gemini_key" value="" class="regular-text" autocomplete="new-password" placeholder="%s" />',
-				esc_attr( $has ? '•••••••• guardada (deja vacío para conservarla)' : 'Pega aquí tu clave' )
+				esc_attr( $has ? __( '•••••••• saved (leave empty to keep it)', 'auto-blog-ia-demo' ) : __( 'Paste your key here', 'auto-blog-ia-demo' ) )
 			);
 		}
-		echo '<p class="description">Consigue una gratis en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.</p></td></tr>';
+		/* translators: %s: link to Google AI Studio */
+		echo '<p class="description">' . wp_kses( sprintf( __( 'Get a free one at %s.', 'auto-blog-ia-demo' ), $link ), $this->allowed_html() ) . '</p></td></tr>';
 
+		/* translators: %s: default model name */
+		$model_desc = sprintf( __( 'Default: %s.', 'auto-blog-ia-demo' ), '<code>gemini-flash-latest</code>' );
 		printf(
-			'<tr><th scope="row">Modelo</th><td><input type="text" name="gemini_model" value="%s" class="regular-text" /><p class="description">Por defecto <code>gemini-flash-latest</code>.</p></td></tr>',
-			esc_attr( $this->opt( 'gemini_model' ) )
+			'<tr><th scope="row">%s</th><td><input type="text" name="gemini_model" value="%s" class="regular-text" /><p class="description">%s</p></td></tr>',
+			esc_html__( 'Model', 'auto-blog-ia-demo' ),
+			esc_attr( $this->opt( 'gemini_model' ) ),
+			wp_kses( $model_desc, $this->allowed_html() )
 		);
 		printf(
-			'<tr><th scope="row">Idioma</th><td><input type="text" name="language" value="%s" class="regular-text" /></td></tr>',
-			esc_attr( $this->opt( 'language' ) )
+			'<tr><th scope="row">%s</th><td><input type="text" name="language" value="%s" class="regular-text" /><p class="description">%s</p></td></tr>',
+			esc_html__( 'Language', 'auto-blog-ia-demo' ),
+			esc_attr( $this->opt( 'language' ) ),
+			esc_html__( 'The language the articles are written in.', 'auto-blog-ia-demo' )
 		);
 		printf(
-			'<tr><th scope="row">Tono</th><td><input type="text" name="tone" value="%s" class="regular-text" /></td></tr>',
+			'<tr><th scope="row">%s</th><td><input type="text" name="tone" value="%s" class="regular-text" /></td></tr>',
+			esc_html__( 'Tone', 'auto-blog-ia-demo' ),
 			esc_attr( $this->opt( 'tone' ) )
 		);
 		printf(
-			'<tr><th scope="row">Contexto del sitio</th><td><textarea name="site_context" rows="3" class="large-text">%s</textarea><p class="description">Describe tu negocio, nicho y público en 2-3 frases.</p></td></tr>',
-			esc_textarea( $this->opt( 'site_context' ) )
+			'<tr><th scope="row">%s</th><td><textarea name="site_context" rows="3" class="large-text">%s</textarea><p class="description">%s</p></td></tr>',
+			esc_html__( 'Site context', 'auto-blog-ia-demo' ),
+			esc_textarea( $this->opt( 'site_context' ) ),
+			esc_html__( 'Describe your business, niche and audience in 2-3 sentences.', 'auto-blog-ia-demo' )
 		);
 		printf(
-			'<tr><th scope="row">Longitud aproximada</th><td><input type="number" name="words" value="%d" min="300" max="1500" step="50" /> palabras</td></tr>',
-			(int) $this->opt( 'words' )
+			'<tr><th scope="row">%s</th><td><input type="number" name="words" value="%d" min="300" max="1500" step="50" /> %s</td></tr>',
+			esc_html__( 'Approximate length', 'auto-blog-ia-demo' ),
+			(int) $this->opt( 'words' ),
+			esc_html__( 'words', 'auto-blog-ia-demo' )
 		);
-		echo '<tr><th scope="row">Estado final</th><td><select name="post_status">';
-		foreach ( array( 'draft' => 'Borrador', 'pending' => 'Pendiente de revisión' ) as $v => $l ) {
+		echo '<tr><th scope="row">' . esc_html__( 'Final status', 'auto-blog-ia-demo' ) . '</th><td><select name="post_status">';
+		foreach ( array(
+			'draft'   => __( 'Draft', 'auto-blog-ia-demo' ),
+			'pending' => __( 'Pending review', 'auto-blog-ia-demo' ),
+		) as $v => $l ) {
 			printf( '<option value="%s"%s>%s</option>', esc_attr( $v ), selected( $status, $v, false ), esc_html( $l ) );
 		}
-		echo '</select><p class="description">En la demo no se publica automáticamente: todo pasa por revisión.</p></td></tr>';
+		echo '</select><p class="description">' . esc_html__( 'In the demo nothing is published automatically: everything goes through review.', 'auto-blog-ia-demo' ) . '</p></td></tr>';
 
 		echo '</table>';
-		submit_button( 'Guardar ajustes' );
+		submit_button( __( 'Save settings', 'auto-blog-ia-demo' ) );
 		echo '</form>';
 
 		$this->form_open( 'test_ai' );
-		submit_button( 'Probar conexión con Gemini', 'secondary' );
+		submit_button( __( 'Test Gemini connection', 'auto-blog-ia-demo' ), 'secondary' );
 		echo '</form>';
 	}
 
 	private function tab_queue() {
 		$queue = $this->get_queue();
 		$this->form_open( 'save_queue' );
-		echo '<p>Un tema por línea. Formato: <code>Tema | palabra clave</code> (la palabra clave es opcional). Se procesa la <strong>primera línea</strong> en cada ejecución y se elimina al generarse. Máximo ' . (int) self::MAX_QUEUE . ' temas en la demo.</p>';
+		/* translators: 1: Topic | keyword format, 2: bold "first line", 3: max topics */
+		$help = sprintf(
+			__( 'One topic per line. Format: %1$s (the keyword is optional). The %2$s is processed on each run and removed once generated. Maximum %3$d topics in the demo.', 'auto-blog-ia-demo' ),
+			'<code>' . esc_html__( 'Topic | keyword', 'auto-blog-ia-demo' ) . '</code>',
+			'<strong>' . esc_html__( 'first line', 'auto-blog-ia-demo' ) . '</strong>',
+			self::MAX_QUEUE
+		);
+		echo '<p>' . wp_kses( $help, $this->allowed_html() ) . '</p>';
 		printf(
 			'<textarea name="queue" rows="8" class="large-text code" placeholder="%s">%s</textarea>',
-			esc_attr( "Cómo cuidar una planta suculenta en casa | cuidar suculentas\nMejores tazas de cerámica para regalar | tazas de cerámica" ),
+			esc_attr( __( 'How to care for a succulent at home | succulent care', 'auto-blog-ia-demo' ) . "\n" . __( 'Best ceramic mugs to give as gifts | ceramic mugs', 'auto-blog-ia-demo' ) ),
 			esc_textarea( implode( "\n", $queue ) )
 		);
-		submit_button( 'Guardar cola' );
+		submit_button( __( 'Save queue', 'auto-blog-ia-demo' ) );
 		echo '</form>';
-		echo '<p class="description">Temas en cola: ' . (int) count( $queue ) . '.</p>';
+		/* translators: %d: number of topics in the queue */
+		echo '<p class="description">' . esc_html( sprintf( __( 'Topics in queue: %d.', 'auto-blog-ia-demo' ), count( $queue ) ) ) . '</p>';
 	}
 
 	private function tab_schedule() {
 		$mode = (string) get_option( self::SCHED, 'none' );
 		$next = wp_next_scheduled( self::HOOK );
 		$opts = array(
-			'none'     => 'Sin programación',
-			'once_1h'  => 'Una sola vez, dentro de 1 hora',
-			'hourly'   => 'Cada hora',
-			'daily'    => 'Una vez al día',
+			'none'    => __( 'No schedule', 'auto-blog-ia-demo' ),
+			'once_1h' => __( 'Once, in 1 hour', 'auto-blog-ia-demo' ),
+			'hourly'  => __( 'Every hour', 'auto-blog-ia-demo' ),
+			'daily'   => __( 'Once a day', 'auto-blog-ia-demo' ),
 		);
 
-		echo '<h2>Generar ahora</h2>';
+		echo '<h2>' . esc_html__( 'Run now', 'auto-blog-ia-demo' ) . '</h2>';
 		$this->form_open( 'run_now' );
-		echo '<p>Procesa un tema de la cola en esta misma petición (puede tardar hasta un minuto).</p>';
-		submit_button( 'Generar 1 post ahora', 'primary', 'submit', false );
+		echo '<p>' . esc_html__( 'Processes one topic from the queue in this same request (it may take up to a minute).', 'auto-blog-ia-demo' ) . '</p>';
+		submit_button( __( 'Generate 1 post now', 'auto-blog-ia-demo' ), 'primary', 'submit', false );
 		echo '</form>';
 
-		echo '<h2>Programación</h2>';
+		echo '<h2>' . esc_html__( 'Schedule', 'auto-blog-ia-demo' ) . '</h2>';
 		$this->form_open( 'save_schedule' );
 		echo '<fieldset>';
 		foreach ( $opts as $v => $l ) {
@@ -257,77 +323,113 @@ final class ABIAD {
 		}
 		echo '</fieldset>';
 		if ( $next ) {
-			echo '<p class="description">Próxima ejecución: ' . esc_html( wp_date( 'd/m/Y H:i', $next ) ) . '</p>';
+			/* translators: %s: date and time of the next scheduled run */
+			echo '<p class="description">' . esc_html( sprintf( __( 'Next run: %s', 'auto-blog-ia-demo' ), wp_date( 'd/m/Y H:i', $next ) ) ) . '</p>';
 		}
-		echo '<p class="description">WP-Cron solo se dispara cuando alguien visita la web. Cada ejecución procesa un único tema.</p>';
-		submit_button( 'Guardar programación' );
+		echo '<p class="description">' . esc_html__( 'WP-Cron only fires when someone visits the site. Each run processes a single topic.', 'auto-blog-ia-demo' ) . '</p>';
+		submit_button( __( 'Save schedule', 'auto-blog-ia-demo' ) );
 		echo '</form>';
 	}
 
 	private function tab_log() {
-		$log = get_option( self::LOG, array() );
+		$log    = get_option( self::LOG, array() );
+		$labels = array(
+			'info'  => __( 'Info', 'auto-blog-ia-demo' ),
+			'ok'    => __( 'OK', 'auto-blog-ia-demo' ),
+			'error' => __( 'Error', 'auto-blog-ia-demo' ),
+		);
 		$this->form_open( 'clear_log' );
-		submit_button( 'Vaciar registro', 'secondary', 'submit', false );
+		submit_button( __( 'Clear log', 'auto-blog-ia-demo' ), 'secondary', 'submit', false );
 		echo '</form>';
-		echo '<table class="widefat striped" style="margin-top:12px"><thead><tr><th>Fecha</th><th>Tema</th><th>Estado</th><th>Mensaje</th><th>Entrada</th></tr></thead><tbody>';
+		echo '<table class="widefat striped" style="margin-top:12px"><thead><tr>'
+			. '<th>' . esc_html__( 'Date', 'auto-blog-ia-demo' ) . '</th>'
+			. '<th>' . esc_html__( 'Topic', 'auto-blog-ia-demo' ) . '</th>'
+			. '<th>' . esc_html__( 'Status', 'auto-blog-ia-demo' ) . '</th>'
+			. '<th>' . esc_html__( 'Message', 'auto-blog-ia-demo' ) . '</th>'
+			. '<th>' . esc_html__( 'Post', 'auto-blog-ia-demo' ) . '</th>'
+			. '</tr></thead><tbody>';
 		if ( ! $log ) {
-			echo '<tr><td colspan="5">Sin registros todavía.</td></tr>';
+			echo '<tr><td colspan="5">' . esc_html__( 'No entries yet.', 'auto-blog-ia-demo' ) . '</td></tr>';
 		}
 		foreach ( $log as $e ) {
 			$link = '';
 			if ( ! empty( $e['post'] ) && get_edit_post_link( (int) $e['post'] ) ) {
-				$link = '<a href="' . esc_url( get_edit_post_link( (int) $e['post'] ) ) . '">Editar</a>';
+				$link = '<a href="' . esc_url( get_edit_post_link( (int) $e['post'] ) ) . '">' . esc_html__( 'Edit', 'auto-blog-ia-demo' ) . '</a>';
 			}
 			printf(
 				'<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>',
 				esc_html( wp_date( 'd/m/Y H:i:s', (int) $e['time'] ) ),
 				esc_html( $e['topic'] ),
-				esc_html( $e['status'] ),
+				esc_html( $labels[ $e['status'] ] ?? $e['status'] ),
 				esc_html( $e['msg'] ),
-				$link // phpcs:ignore WordPress.Security.EscapeOutput -- construido con esc_url arriba.
+				$link // phpcs:ignore WordPress.Security.EscapeOutput -- built with esc_url / esc_html__ above.
 			);
 		}
 		echo '</tbody></table>';
 	}
 
 	private function tab_about() {
-		?>
-		<div style="max-width:800px;line-height:1.6">
-			<h2>Qué es esta demo</h2>
-			<p>Es una versión reducida de <strong>Auto Blog IA</strong>, un plugin de WordPress que escribe entradas completas con IA y las deja listas en el editor de bloques. Esta demo conserva la arquitectura y el panel, pero con un único proveedor y límites de uso.</p>
+		$contact = '<a href="https://mintuicion.com" target="_blank" rel="noopener">mintuicion.com</a>';
+		echo '<div style="max-width:800px;line-height:1.6">';
 
-			<h2>Qué incluye la demo</h2>
-			<ul style="list-style:disc;margin-left:20px">
-				<li>Cola de temas con palabra clave opcional.</li>
-				<li>Generación de texto con Google Gemini y conversión a bloques nativos de Gutenberg (títulos, párrafos y listas).</li>
-				<li>Ejecución manual o programada con WP-Cron, un tema por ejecución, con bloqueo contra ejecuciones solapadas.</li>
-				<li>Registro de actividad y gestión de errores con reintentos.</li>
-				<li>Clave de API guardada enmascarada o definida en <code>wp-config.php</code> (<code>ABIAD_GEMINI_KEY</code>).</li>
-			</ul>
+		echo '<h2>' . esc_html__( 'What this demo is', 'auto-blog-ia-demo' ) . '</h2>';
+		echo '<p>' . wp_kses(
+			sprintf(
+				/* translators: %s: product name in bold */
+				__( 'A reduced version of %s, a WordPress plugin that writes complete posts with AI and leaves them ready in the block editor. This demo keeps the architecture and the admin panel, but with a single provider and usage limits.', 'auto-blog-ia-demo' ),
+				'<strong>Auto Blog IA</strong>'
+			),
+			$this->allowed_html()
+		) . '</p>';
 
-			<h2>Qué incluye solo la versión completa (privada)</h2>
-			<ul style="list-style:disc;margin-left:20px">
-				<li>Más proveedores de texto: OpenAI, Claude y APIs compatibles.</li>
-				<li>Generación de imágenes destacadas con control de calidad por visión y compresión AVIF.</li>
-				<li>Enlaces internos automáticos (productos, categorías, páginas).</li>
-				<li>Multiidioma con Polylang y WPML.</li>
-				<li>SEO (Yoast, Rank Math, SEOPress) y redes sociales.</li>
-				<li>Reanudación automática, regeneración de imágenes y guía de uso integrada.</li>
-			</ul>
+		echo '<h2>' . esc_html__( 'What the demo includes', 'auto-blog-ia-demo' ) . '</h2><ul style="list-style:disc;margin-left:20px">';
+		foreach ( array(
+			__( 'A topic queue with an optional keyword.', 'auto-blog-ia-demo' ),
+			__( 'Text generation with Google Gemini, converted to native Gutenberg blocks (headings, paragraphs and lists).', 'auto-blog-ia-demo' ),
+			__( 'Manual or scheduled runs with WP-Cron, one topic per run, with a lock against overlapping runs.', 'auto-blog-ia-demo' ),
+			__( 'Activity log and error handling with retries.', 'auto-blog-ia-demo' ),
+			__( 'API key stored masked, or defined in wp-config.php (ABIAD_GEMINI_KEY).', 'auto-blog-ia-demo' ),
+		) as $li ) {
+			echo '<li>' . esc_html( $li ) . '</li>';
+		}
+		echo '</ul>';
 
-			<p>¿Te interesa la versión completa o una licencia comercial? Escríbeme en <a href="https://mintuicion.com" target="_blank" rel="noopener">mintuicion.com</a>.</p>
-		</div>
-		<?php
+		echo '<h2>' . esc_html__( 'What only the full (private) version includes', 'auto-blog-ia-demo' ) . '</h2><ul style="list-style:disc;margin-left:20px">';
+		foreach ( array(
+			__( 'More text providers: OpenAI, Claude and compatible APIs.', 'auto-blog-ia-demo' ),
+			__( 'Featured images with vision-based quality control and AVIF compression.', 'auto-blog-ia-demo' ),
+			__( 'Automatic internal links (products, categories, pages).', 'auto-blog-ia-demo' ),
+			__( 'Multilingual support with Polylang and WPML.', 'auto-blog-ia-demo' ),
+			__( 'SEO (Yoast, Rank Math, SEOPress) and social networks.', 'auto-blog-ia-demo' ),
+			__( 'Automatic resume, image regeneration and a built-in usage guide.', 'auto-blog-ia-demo' ),
+		) as $li ) {
+			echo '<li>' . esc_html( $li ) . '</li>';
+		}
+		echo '</ul>';
+
+		/* translators: %s: link to the author's website */
+		echo '<p>' . wp_kses( sprintf( __( 'Interested in the full version or a commercial license? Write to me at %s.', 'auto-blog-ia-demo' ), $contact ), $this->allowed_html() ) . '</p>';
+		echo '</div>';
+	}
+
+	/** Tags allowed in the few strings that embed markup. */
+	private function allowed_html() {
+		return array(
+			'a'      => array( 'href' => array(), 'target' => array(), 'rel' => array() ),
+			'code'   => array(),
+			'strong' => array(),
+			'em'     => array(),
+		);
 	}
 
 	/* ==================================================================
-	 * MANEJADORES DE FORMULARIO
+	 * FORM HANDLERS
 	 * ================================================================== */
 
 	public function handle_save_settings() {
 		$this->guard( 'save_settings' );
-		$in = wp_unslash( $_POST ); // phpcs:ignore WordPress.Security.NonceVerification -- verificado en guard().
-		$n  = wp_parse_args( get_option( self::OPT, array() ), self::defaults() );
+		$in = wp_unslash( $_POST ); // phpcs:ignore WordPress.Security.NonceVerification -- verified in guard().
+		$n  = wp_parse_args( get_option( self::OPT, array() ), $this->defaults() );
 
 		if ( isset( $in['gemini_key'] ) && '' !== trim( $in['gemini_key'] ) ) {
 			$n['gemini_key'] = sanitize_text_field( $in['gemini_key'] );
@@ -341,12 +443,12 @@ final class ABIAD {
 		$n['post_status']  = in_array( $st, array( 'draft', 'pending' ), true ) ? $st : 'draft';
 
 		update_option( self::OPT, $n, false );
-		$this->back( 'settings', true, 'Ajustes guardados.' );
+		$this->back( 'settings', true, __( 'Settings saved.', 'auto-blog-ia-demo' ) );
 	}
 
 	public function handle_save_queue() {
 		$this->guard( 'save_queue' );
-		$raw   = isset( $_POST['queue'] ) ? sanitize_textarea_field( wp_unslash( $_POST['queue'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- verificado en guard().
+		$raw   = isset( $_POST['queue'] ) ? sanitize_textarea_field( wp_unslash( $_POST['queue'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- verified in guard().
 		$lines = array_values( array_filter( array_map( 'trim', preg_split( '/\r\n|\r|\n/', $raw ) ) ) );
 		$lines = array_map(
 			function ( $l ) {
@@ -357,15 +459,26 @@ final class ABIAD {
 		$cut   = count( $lines ) > self::MAX_QUEUE;
 		$lines = array_slice( $lines, 0, self::MAX_QUEUE );
 		update_option( self::QUEUE, implode( "\n", $lines ), false );
-		$this->back( 'queue', true, 'Cola guardada (' . count( $lines ) . ' temas).' . ( $cut ? ' La demo admite un máximo de ' . self::MAX_QUEUE . '.' : '' ) );
+
+		/* translators: %d: number of topics saved */
+		$msg = sprintf( __( 'Queue saved (%d topics).', 'auto-blog-ia-demo' ), count( $lines ) );
+		if ( $cut ) {
+			/* translators: %d: maximum number of topics */
+			$msg .= ' ' . sprintf( __( 'The demo allows a maximum of %d.', 'auto-blog-ia-demo' ), self::MAX_QUEUE );
+		}
+		$this->back( 'queue', true, $msg );
 	}
 
 	public function handle_save_schedule() {
 		$this->guard( 'save_schedule' );
-		$mode = isset( $_POST['mode'] ) ? sanitize_key( wp_unslash( $_POST['mode'] ) ) : 'none'; // phpcs:ignore WordPress.Security.NonceVerification -- verificado en guard().
+		$mode = isset( $_POST['mode'] ) ? sanitize_key( wp_unslash( $_POST['mode'] ) ) : 'none'; // phpcs:ignore WordPress.Security.NonceVerification -- verified in guard().
 		$this->apply_schedule( $mode );
 		$next = wp_next_scheduled( self::HOOK );
-		$this->back( 'schedule', true, $next ? 'Programación guardada. Próxima ejecución: ' . wp_date( 'd/m/Y H:i', $next ) : 'Programación desactivada.' );
+		if ( $next ) {
+			/* translators: %s: date and time of the next scheduled run */
+			$this->back( 'schedule', true, sprintf( __( 'Schedule saved. Next run: %s', 'auto-blog-ia-demo' ), wp_date( 'd/m/Y H:i', $next ) ) );
+		}
+		$this->back( 'schedule', true, __( 'Schedule disabled.', 'auto-blog-ia-demo' ) );
 	}
 
 	public function handle_run_now() {
@@ -377,19 +490,21 @@ final class ABIAD {
 	public function handle_clear_log() {
 		$this->guard( 'clear_log' );
 		delete_option( self::LOG );
-		$this->back( 'log', true, 'Registro vaciado.' );
+		$this->back( 'log', true, __( 'Log cleared.', 'auto-blog-ia-demo' ) );
 	}
 
 	public function handle_test_ai() {
 		$this->guard( 'test_ai' );
 		if ( ! $this->has_key() ) {
-			$this->back( 'settings', false, 'Falta la clave de API de Gemini.' );
+			$this->back( 'settings', false, __( 'The Gemini API key is missing.', 'auto-blog-ia-demo' ) );
 		}
-		$r = $this->ai_request( 'Responde exactamente con la palabra OK.', 'Prueba de conexión.', array( 'json' => false, 'max' => 20 ) );
+		$r = $this->ai_request( 'Reply with exactly the word OK.', 'Connection test.', array( 'json' => false, 'max' => 20 ) );
 		if ( is_wp_error( $r ) ) {
-			$this->back( 'settings', false, 'Error: ' . $r->get_error_message() );
+			/* translators: %s: error message */
+			$this->back( 'settings', false, sprintf( __( 'Error: %s', 'auto-blog-ia-demo' ), $r->get_error_message() ) );
 		}
-		$this->back( 'settings', true, 'Conexión correcta. Respuesta del modelo: ' . mb_substr( trim( $r ), 0, 60 ) );
+		/* translators: %s: text returned by the model */
+		$this->back( 'settings', true, sprintf( __( 'Connection successful. Model response: %s', 'auto-blog-ia-demo' ), mb_substr( trim( $r ), 0, 60 ) ) );
 	}
 
 	private function apply_schedule( $mode ) {
@@ -410,7 +525,7 @@ final class ABIAD {
 	}
 
 	/* ==================================================================
-	 * COLA Y REGISTRO
+	 * QUEUE AND LOG
 	 * ================================================================== */
 
 	private function get_queue() {
@@ -432,6 +547,7 @@ final class ABIAD {
 		);
 	}
 
+	/** Log messages are stored already translated (in the language active when they happened). */
 	private function log( $topic, $status, $msg, $post_id = 0 ) {
 		$log = get_option( self::LOG, array() );
 		array_unshift(
@@ -448,7 +564,7 @@ final class ABIAD {
 	}
 
 	/* ==================================================================
-	 * EJECUCIÓN
+	 * EXECUTION
 	 * ================================================================== */
 
 	public function cron_run() {
@@ -459,10 +575,10 @@ final class ABIAD {
 		return '' !== trim( (string) $this->opt( 'gemini_key' ) );
 	}
 
-	/** Ejecuta un tema de la cola con bloqueo contra ejecuciones solapadas. */
+	/** Runs one topic from the queue, with a lock against overlapping runs. */
 	public function run() {
 		if ( get_transient( self::LOCK ) ) {
-			return array( false, 'Ya hay una ejecución en curso (el bloqueo caduca a los 15 minutos).' );
+			return array( false, __( 'A run is already in progress (the lock expires after 15 minutes).', 'auto-blog-ia-demo' ) );
 		}
 		set_transient( self::LOCK, 1, 15 * MINUTE_IN_SECONDS );
 		if ( function_exists( 'set_time_limit' ) ) {
@@ -472,7 +588,8 @@ final class ABIAD {
 		try {
 			$r = $this->process();
 		} catch ( \Throwable $e ) {
-			$r = array( false, 'Excepción: ' . $e->getMessage() );
+			/* translators: %s: exception message */
+			$r = array( false, sprintf( __( 'Exception: %s', 'auto-blog-ia-demo' ), $e->getMessage() ) );
 			$this->log( '—', 'error', $r[1] );
 		}
 		delete_transient( self::LOCK );
@@ -481,31 +598,35 @@ final class ABIAD {
 
 	private function process() {
 		if ( (int) get_option( self::COUNT, 0 ) >= self::MAX_POSTS ) {
-			$msg = 'Límite de la demo alcanzado (' . self::MAX_POSTS . ' entradas). La versión completa no tiene este límite.';
+			/* translators: %d: demo post limit */
+			$msg = sprintf( __( 'Demo limit reached (%d posts). The full version has no such limit.', 'auto-blog-ia-demo' ), self::MAX_POSTS );
 			$this->log( '—', 'info', $msg );
 			return array( false, $msg );
 		}
 		$queue = $this->get_queue();
 		if ( ! $queue ) {
-			$this->log( '—', 'info', 'La cola está vacía.' );
-			return array( true, 'La cola está vacía.' );
+			$msg = __( 'The queue is empty.', 'auto-blog-ia-demo' );
+			$this->log( '—', 'info', $msg );
+			return array( true, $msg );
 		}
 		$p     = $this->parse_line( $queue[0] );
 		$topic = $p['topic'];
 		if ( '' === $topic ) {
 			$this->pop_queue();
-			return array( false, 'Línea de cola vacía descartada.' );
+			return array( false, __( 'Empty queue line discarded.', 'auto-blog-ia-demo' ) );
 		}
 		if ( ! $this->has_key() ) {
-			$msg = 'Falta configurar la clave de Gemini en Ajustes.';
+			$msg = __( 'The Gemini API key is not configured. Set it in Settings.', 'auto-blog-ia-demo' );
 			$this->log( $topic, 'error', $msg );
 			return array( false, $msg );
 		}
 
-		$this->log( $topic, 'info', 'Iniciando generación (' . wp_date( 'H:i:s' ) . ').' );
+		/* translators: %s: time of day */
+		$this->log( $topic, 'info', sprintf( __( 'Starting generation (%s).', 'auto-blog-ia-demo' ), wp_date( 'H:i:s' ) ) );
 		$data = $this->generate_text( $topic, $p['kw'] );
 		if ( is_wp_error( $data ) ) {
-			$msg = 'Gemini: ' . $data->get_error_message();
+			/* translators: %s: error message from Gemini */
+			$msg = sprintf( __( 'Gemini: %s', 'auto-blog-ia-demo' ), $data->get_error_message() );
 			$this->log( $topic, 'error', $msg );
 			return array( false, $msg );
 		}
@@ -525,7 +646,8 @@ final class ABIAD {
 			true
 		);
 		if ( is_wp_error( $post_id ) ) {
-			$msg = 'No se pudo crear la entrada: ' . $post_id->get_error_message();
+			/* translators: %s: error message */
+			$msg = sprintf( __( 'Could not create the post: %s', 'auto-blog-ia-demo' ), $post_id->get_error_message() );
 			$this->log( $topic, 'error', $msg );
 			return array( false, $msg );
 		}
@@ -535,26 +657,29 @@ final class ABIAD {
 		update_option( self::COUNT, (int) get_option( self::COUNT, 0 ) + 1, false );
 		$this->pop_queue();
 
-		$msg = 'Entrada creada: «' . $data['title'] . '».';
+		/* translators: %s: post title */
+		$msg = sprintf( __( 'Post created: “%s”.', 'auto-blog-ia-demo' ), $data['title'] );
 		$this->log( $topic, 'ok', $msg, $post_id );
 		return array( true, $msg );
 	}
 
 	/* ==================================================================
-	 * IA (Google Gemini)
+	 * AI (Google Gemini)
+	 * Prompts are sent to the model, not shown to the user: they stay in
+	 * English and the output language is set by the "Language" setting.
 	 * ================================================================== */
 
 	private function generate_text( $topic, $kw ) {
-		$system = 'Eres un redactor editorial experto. Escribes artículos de blog claros, útiles y bien estructurados. '
-			. 'Respondes SOLO con un objeto JSON válido que siga el esquema indicado, sin texto adicional.';
+		$system = 'You are an expert editorial writer. You write clear, useful, well-structured blog articles. '
+			. 'Reply ONLY with a valid JSON object that follows the given schema, with no extra text.';
 
-		$user  = 'Escribe un artículo de blog sobre: ' . $topic . "\n";
-		$user .= '' !== $kw ? 'Palabra clave principal: ' . $kw . "\n" : '';
-		$user .= 'Idioma: ' . $this->opt( 'language' ) . '. Tono: ' . $this->opt( 'tone' ) . '. Longitud aproximada: ' . (int) $this->opt( 'words' ) . " palabras.\n";
+		$user  = 'Write a blog article about: ' . $topic . "\n";
+		$user .= '' !== $kw ? 'Main keyword: ' . $kw . "\n" : '';
+		$user .= 'Write it in this language: ' . $this->opt( 'language' ) . '. Tone: ' . $this->opt( 'tone' ) . '. Approximate length: ' . (int) $this->opt( 'words' ) . " words.\n";
 		$ctx   = trim( (string) $this->opt( 'site_context' ) );
-		$user .= '' !== $ctx ? 'Contexto del sitio: ' . $ctx . "\n" : '';
-		$user .= 'Estructura: introducción, varias secciones con encabezados (nivel 2 o 3), listas cuando aporten claridad y una conclusión. '
-			. 'Puedes usar <strong> y <em> dentro del texto. No inventes datos, cifras ni enlaces.';
+		$user .= '' !== $ctx ? 'Site context: ' . $ctx . "\n" : '';
+		$user .= 'Structure: introduction, several sections with headings (level 2 or 3), lists where they add clarity, and a conclusion. '
+			. 'You may use <strong> and <em> inside the text. Do not invent data, figures or links.';
 
 		$raw = $this->ai_request( $system, $user, array( 'schema' => $this->schema(), 'max' => 8000 ) );
 		if ( is_wp_error( $raw ) ) {
@@ -562,7 +687,7 @@ final class ABIAD {
 		}
 		$data = $this->parse_json( $raw );
 		if ( ! is_array( $data ) || empty( $data['title'] ) || empty( $data['blocks'] ) || ! is_array( $data['blocks'] ) ) {
-			return new WP_Error( 'abiad_json', 'La IA no devolvió un JSON válido. Reintenta o prueba otro modelo.' );
+			return new WP_Error( 'abiad_json', __( 'The AI did not return valid JSON. Retry or try another model.', 'auto-blog-ia-demo' ) );
 		}
 		return $data;
 	}
@@ -644,13 +769,13 @@ final class ABIAD {
 	}
 
 	/**
-	 * Petición a Gemini. Devuelve el texto de la respuesta o WP_Error.
-	 * Si el modelo rechaza el esquema (HTTP 400), reintenta sin él.
+	 * Request to Gemini. Returns the response text or WP_Error.
+	 * If the model rejects the schema (HTTP 400), it retries without it.
 	 */
 	private function ai_request( $system, $user, $args = array() ) {
 		$a     = wp_parse_args( $args, array( 'schema' => null, 'max' => 8000, 'json' => true ) );
 		$model = trim( (string) $this->opt( 'gemini_model' ) ) ?: 'gemini-flash-latest';
-		$last  = new WP_Error( 'abiad_ai', 'Sin respuesta de Gemini.' );
+		$last  = new WP_Error( 'abiad_ai', __( 'No response from Gemini.', 'auto-blog-ia-demo' ) );
 
 		foreach ( array( true, false ) as $use_schema ) {
 			$gen = array( 'maxOutputTokens' => (int) $a['max'] );
@@ -677,13 +802,14 @@ final class ABIAD {
 				$j    = json_decode( wp_remote_retrieve_body( $res ), true );
 				$text = $j['candidates'][0]['content']['parts'][0]['text'] ?? '';
 				if ( '' === trim( $text ) ) {
-					return new WP_Error( 'abiad_ai', 'Respuesta vacía (finishReason: ' . ( $j['candidates'][0]['finishReason'] ?? 'desconocido' ) . ').' );
+					/* translators: %s: finish reason reported by the API */
+					return new WP_Error( 'abiad_ai', sprintf( __( 'Empty response (finishReason: %s).', 'auto-blog-ia-demo' ), $j['candidates'][0]['finishReason'] ?? __( 'unknown', 'auto-blog-ia-demo' ) ) );
 				}
 				return $text;
 			}
 			$last = new WP_Error( 'abiad_ai', $this->err_msg( $res ) );
 			if ( 400 === $code && $use_schema && $a['schema'] ) {
-				continue; // Reintenta sin esquema.
+				continue; // Retry without schema.
 			}
 			return $last;
 		}
@@ -691,7 +817,7 @@ final class ABIAD {
 	}
 
 	/* ==================================================================
-	 * BLOQUES DE GUTENBERG
+	 * GUTENBERG BLOCKS
 	 * ================================================================== */
 
 	private function render_inline( $text ) {
@@ -747,7 +873,7 @@ final class ABIAD {
 	}
 
 	/* ==================================================================
-	 * ACTIVACIÓN / DESINSTALACIÓN
+	 * ACTIVATION / UNINSTALL
 	 * ================================================================== */
 
 	public static function deactivate() {

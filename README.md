@@ -1,70 +1,79 @@
+🇪🇸 [Leer en español](README.es.md)
+
 # Auto Blog IA (Demo)
 
-**Plugin de WordPress que genera entradas de blog con IA (Google Gemini) como bloques nativos de Gutenberg, a partir de una cola de temas y en segundo plano.**
+**A WordPress plugin that generates blog posts with AI (Google Gemini) as native Gutenberg blocks, from a topic queue, running in the background.**
 
 `PHP` · `WordPress` · `Gutenberg` · `WP-Cron` · `Gemini API`
 
-> Versión de demostración reducida de un plugin propio, publicada como portafolio.
-> Todos los derechos reservados: consulta [LICENSE](LICENSE). *Reduced demo of a proprietary plugin, published for evaluation only.*
+> Reduced demo of a proprietary plugin, published as a portfolio piece.
+> All rights reserved: see [LICENSE](LICENSE). *Versión de demostración de un plugin propio, publicada como portafolio.*
 
-<!-- Añade aquí una captura o un GIF, por ejemplo: ![Ajustes](docs/ajustes.png) -->
+<!-- Add a screenshot or GIF here, for example: ![Settings](docs/settings.png) -->
 
-## Qué hace
+## What it does
 
-1. Toma el primer tema de una **cola editable** (`Tema | palabra clave`).
-2. Pide a **Google Gemini** un artículo estructurado como JSON, validado con un esquema.
-3. Lo convierte a bloques de Gutenberg (títulos, párrafos con negrita/cursiva y listas).
-4. Crea la entrada como borrador o pendiente de revisión y lo anota en un **registro**.
+1. Takes the first topic from an **editable queue** (`Topic | keyword`).
+2. Asks **Google Gemini** for an article structured as JSON, validated against a schema.
+3. Converts it to Gutenberg blocks (headings, paragraphs with bold/italic, and lists).
+4. Creates the post as a draft or pending review and records it in an **activity log**.
 
-Se puede ejecutar a mano o programar con WP-Cron (una vez, cada hora o a diario). Procesa **un tema por ejecución** para no sobrecargar el servidor.
+It can be run manually or scheduled with WP-Cron (once, hourly or daily). It processes **one topic per run** so it never overloads the server.
 
-## Qué puedes revisar aquí
+## What you can review here
 
-- **Arquitectura:** PHP orientado a objetos, clase `final` con patrón *singleton*, constantes para claves de opciones y *hooks*, y separación clara entre panel, cola, cliente de IA y generación de bloques.
-- **Seguridad:** comprobación de capacidades (`manage_options`), *nonces* en cada acción, saneado de entradas (`sanitize_*`, `wp_unslash`) y escapado de salidas (`esc_*`, `wp_kses`).
-- **Gestión de la clave de API:** puede definirse en `wp-config.php` (`ABIAD_GEMINI_KEY`) con prioridad sobre la base de datos; el campo se muestra enmascarado y nunca se vuelve a imprimir.
-- **Robustez:** reintentos con *backoff* ante 429/5xx, reintento sin esquema si el modelo lo rechaza, extracción tolerante del JSON de la respuesta y bloqueo contra ejecuciones solapadas.
-- **Integración con WordPress:** `admin_post_*`, WP-Cron (eventos únicos y periódicos), *transients*, Options API, *redirects* seguros y limpieza al desactivar y desinstalar.
-- **Convivencia:** prefijos propios (`ABIAD`, `abiad_*`) para coexistir con la versión completa en el mismo sitio.
+- **Architecture:** object-oriented PHP, a `final` class using the singleton pattern, constants for option keys and hooks, and a clear split between admin panel, queue, AI client and block generation.
+- **Security:** capability checks (`manage_options`), nonces on every action, input sanitization (`sanitize_*`, `wp_unslash`) and output escaping (`esc_*`, `wp_kses`).
+- **API key handling:** it can be defined in `wp-config.php` (`ABIAD_GEMINI_KEY`) and takes priority over the database; the field is masked and the key is never printed back.
+- **Robustness:** retries with backoff on 429/5xx, a fallback request without schema if the model rejects it, tolerant extraction of JSON from the response, and a lock against overlapping runs.
+- **WordPress integration:** `admin_post_*`, WP-Cron (single and recurring events), transients, the Options API, safe redirects, and cleanup on deactivation and uninstall.
+- **Internationalization:** every user-facing string goes through the WordPress i18n API with a text domain, a `.pot` template and a bundled Spanish translation; the language of the generated articles defaults to the site language.
+- **Coexistence:** its own prefixes (`ABIAD`, `abiad_*`) so it can live alongside the full version on the same site.
 
-## Límites de la demo
+## Demo limits
 
-- Un único proveedor de IA (Google Gemini).
-- Máximo **5 temas** en la cola y **10 entradas** generadas en total.
-- Siempre como borrador o pendiente: no publica automáticamente.
+- A single AI provider (Google Gemini).
+- At most **5 topics** in the queue and **10 generated posts** in total.
+- Always saved as draft or pending: it never publishes automatically.
 
-## La versión completa (privada)
+## The full version (private)
 
-La versión completa es un producto distinto y no forma parte de este repositorio. Incluye:
+The full version is a separate product and is not part of this repository. It includes:
 
-- Más proveedores de texto: OpenAI, Claude y APIs compatibles.
-- Imágenes destacadas con control de calidad por visión y compresión AVIF.
-- Enlaces internos automáticos (productos, categorías, páginas).
-- Multiidioma con Polylang y WPML.
-- SEO (Yoast, Rank Math, SEOPress) y redes sociales.
-- Reanudación automática, regeneración de imágenes y guía de uso integrada.
+- More text providers: OpenAI, Claude and OpenAI-compatible APIs.
+- Featured images with vision-based quality control and AVIF compression.
+- Automatic internal linking (products, categories, pages).
+- Multilingual support with Polylang and WPML.
+- SEO (Yoast, Rank Math, SEOPress) and social metadata.
+- Automatic resume, image regeneration and a built-in usage guide.
 
-Si te interesa, puedo enseñarte una demo o hablar de una licencia comercial.
+If you are interested, I would be happy to show you a demo or discuss a commercial license.
 
-## Instalación (solo para evaluar)
+## Installation (for evaluation only)
 
-En un WordPress **local o de pruebas**: *Plugins → Añadir nuevo → Subir plugin* con el zip de la carpeta `auto-blog-ia-demo/`, activar, y en *Auto Blog IA Demo → Ajustes* pegar una clave de Gemini (gratuita en [aistudio.google.com/apikey](https://aistudio.google.com/apikey)).
+On a **local or staging** WordPress site: *Plugins → Add New → Upload Plugin* with the zip of the `auto-blog-ia-demo/` folder, activate it, and in *Auto Blog IA Demo → Ajustes* (Settings) paste a Gemini API key (free at [aistudio.google.com/apikey](https://aistudio.google.com/apikey)).
 
-## Estructura
+The admin interface is translatable: it is written in English and follows your WordPress language. A Spanish translation is included (any `es_*` locale uses it).
+
+## Structure
 
 ```
 auto-blog-ia-demo/
-└── auto-blog-ia-demo.php
+├── auto-blog-ia-demo.php
+└── languages/
+    ├── auto-blog-ia-demo.pot          # template for new translations
+    ├── auto-blog-ia-demo-es_ES.po     # Spanish source
+    └── auto-blog-ia-demo-es_ES.mo     # Spanish compiled
 ```
 
-## Licencia y uso comercial
+## License and commercial use
 
-Todos los derechos reservados. Consulta el archivo [LICENSE](LICENSE).
-Para usar el plugin en un sitio web o adquirir una licencia comercial,
-contáctame en **[mintuicion.com](https://mintuicion.com)**.
-El uso sin autorización puede dar lugar a reclamaciones, incluida la
-solicitud de retirada (DMCA) a hostings y plataformas.
+All rights reserved. See the [LICENSE](LICENSE) file.
+To use the plugin on a website or to acquire a commercial license,
+contact me at **[mintuicion.com](https://mintuicion.com)**.
+Unauthorized use may lead to claims, including takedown requests (DMCA)
+sent to hosting providers and platforms.
 
-## Autor
+## Author
 
 **Juan Jiménez-Castellanos-Carmona** (Mintuicion) · [mintuicion.com](https://mintuicion.com)

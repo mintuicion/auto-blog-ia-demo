@@ -1,0 +1,296 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Auto Blog IA (Demo) 0.2.0-demo\n"
+"Report-Msgid-Bugs-To: https://mintuicion.com\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "You do not have permission to do this."
+msgstr ""
+
+msgid "Settings"
+msgstr ""
+
+msgid "Topic queue"
+msgstr ""
+
+msgid "Schedule"
+msgstr ""
+
+msgid "Log"
+msgstr ""
+
+msgid "About this demo"
+msgstr ""
+
+msgid "Demo version."
+msgstr ""
+
+msgid "Limits: %1$d topics in the queue and %2$d generated posts in total (%3$d used)."
+msgstr ""
+
+msgid "Developed by"
+msgstr ""
+
+msgid "Gemini API key"
+msgstr ""
+
+msgid "Defined in wp-config.php (ABIAD_GEMINI_KEY)"
+msgstr ""
+
+msgid "•••••••• saved (leave empty to keep it)"
+msgstr ""
+
+msgid "Paste your key here"
+msgstr ""
+
+msgid "Get a free one at %s."
+msgstr ""
+
+msgid "Default: %s."
+msgstr ""
+
+msgid "Model"
+msgstr ""
+
+msgid "Language"
+msgstr ""
+
+msgid "The language the articles are written in."
+msgstr ""
+
+msgid "Tone"
+msgstr ""
+
+msgid "Site context"
+msgstr ""
+
+msgid "Describe your business, niche and audience in 2-3 sentences."
+msgstr ""
+
+msgid "Approximate length"
+msgstr ""
+
+msgid "words"
+msgstr ""
+
+msgid "Final status"
+msgstr ""
+
+msgid "Draft"
+msgstr ""
+
+msgid "Pending review"
+msgstr ""
+
+msgid "In the demo nothing is published automatically: everything goes through review."
+msgstr ""
+
+msgid "Save settings"
+msgstr ""
+
+msgid "Test Gemini connection"
+msgstr ""
+
+msgid "One topic per line. Format: %1$s (the keyword is optional). The %2$s is processed on each run and removed once generated. Maximum %3$d topics in the demo."
+msgstr ""
+
+msgid "Topic | keyword"
+msgstr ""
+
+msgid "first line"
+msgstr ""
+
+msgid "How to care for a succulent at home | succulent care"
+msgstr ""
+
+msgid "Best ceramic mugs to give as gifts | ceramic mugs"
+msgstr ""
+
+msgid "Save queue"
+msgstr ""
+
+msgid "Topics in queue: %d."
+msgstr ""
+
+msgid "No schedule"
+msgstr ""
+
+msgid "Once, in 1 hour"
+msgstr ""
+
+msgid "Every hour"
+msgstr ""
+
+msgid "Once a day"
+msgstr ""
+
+msgid "Run now"
+msgstr ""
+
+msgid "Processes one topic from the queue in this same request (it may take up to a minute)."
+msgstr ""
+
+msgid "Generate 1 post now"
+msgstr ""
+
+msgid "Next run: %s"
+msgstr ""
+
+msgid "WP-Cron only fires when someone visits the site. Each run processes a single topic."
+msgstr ""
+
+msgid "Save schedule"
+msgstr ""
+
+msgid "Info"
+msgstr ""
+
+msgid "OK"
+msgstr ""
+
+msgid "Error"
+msgstr ""
+
+msgid "Clear log"
+msgstr ""
+
+msgid "Date"
+msgstr ""
+
+msgid "Topic"
+msgstr ""
+
+msgid "Status"
+msgstr ""
+
+msgid "Message"
+msgstr ""
+
+msgid "Post"
+msgstr ""
+
+msgid "No entries yet."
+msgstr ""
+
+msgid "Edit"
+msgstr ""
+
+msgid "What this demo is"
+msgstr ""
+
+msgid "A reduced version of %s, a WordPress plugin that writes complete posts with AI and leaves them ready in the block editor. This demo keeps the architecture and the admin panel, but with a single provider and usage limits."
+msgstr ""
+
+msgid "What the demo includes"
+msgstr ""
+
+msgid "A topic queue with an optional keyword."
+msgstr ""
+
+msgid "Text generation with Google Gemini, converted to native Gutenberg blocks (headings, paragraphs and lists)."
+msgstr ""
+
+msgid "Manual or scheduled runs with WP-Cron, one topic per run, with a lock against overlapping runs."
+msgstr ""
+
+msgid "Activity log and error handling with retries."
+msgstr ""
+
+msgid "API key stored masked, or defined in wp-config.php (ABIAD_GEMINI_KEY)."
+msgstr ""
+
+msgid "What only the full (private) version includes"
+msgstr ""
+
+msgid "More text providers: OpenAI, Claude and compatible APIs."
+msgstr ""
+
+msgid "Featured images with vision-based quality control and AVIF compression."
+msgstr ""
+
+msgid "Automatic internal links (products, categories, pages)."
+msgstr ""
+
+msgid "Multilingual support with Polylang and WPML."
+msgstr ""
+
+msgid "SEO (Yoast, Rank Math, SEOPress) and social networks."
+msgstr ""
+
+msgid "Automatic resume, image regeneration and a built-in usage guide."
+msgstr ""
+
+msgid "Interested in the full version or a commercial license? Write to me at %s."
+msgstr ""
+
+msgid "Settings saved."
+msgstr ""
+
+msgid "Queue saved (%d topics)."
+msgstr ""
+
+msgid "The demo allows a maximum of %d."
+msgstr ""
+
+msgid "Schedule saved. Next run: %s"
+msgstr ""
+
+msgid "Schedule disabled."
+msgstr ""
+
+msgid "Log cleared."
+msgstr ""
+
+msgid "The Gemini API key is missing."
+msgstr ""
+
+msgid "Error: %s"
+msgstr ""
+
+msgid "Connection successful. Model response: %s"
+msgstr ""
+
+msgid "A run is already in progress (the lock expires after 15 minutes)."
+msgstr ""
+
+msgid "Exception: %s"
+msgstr ""
+
+msgid "Demo limit reached (%d posts). The full version has no such limit."
+msgstr ""
+
+msgid "The queue is empty."
+msgstr ""
+
+msgid "Empty queue line discarded."
+msgstr ""
+
+msgid "The Gemini API key is not configured. Set it in Settings."
+msgstr ""
+
+msgid "Starting generation (%s)."
+msgstr ""
+
+msgid "Gemini: %s"
+msgstr ""
+
+msgid "Could not create the post: %s"
+msgstr ""
+
+msgid "Post created: “%s”."
+msgstr ""
+
+msgid "The AI did not return valid JSON. Retry or try another model."
+msgstr ""
+
+msgid "No response from Gemini."
+msgstr ""
+
+msgid "Empty response (finishReason: %s)."
+msgstr ""
+
+msgid "unknown"
+msgstr ""

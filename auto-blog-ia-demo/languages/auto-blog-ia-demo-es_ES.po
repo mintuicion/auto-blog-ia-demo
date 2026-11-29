@@ -1,0 +1,297 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Auto Blog IA (Demo) 0.2.0-demo\n"
+"Report-Msgid-Bugs-To: https://mintuicion.com\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: es_ES\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "You do not have permission to do this."
+msgstr "No tienes permisos para hacer esto."
+
+msgid "Settings"
+msgstr "Ajustes"
+
+msgid "Topic queue"
+msgstr "Cola de temas"
+
+msgid "Schedule"
+msgstr "Programación"
+
+msgid "Log"
+msgstr "Registro"
+
+msgid "About this demo"
+msgstr "Acerca de la demo"
+
+msgid "Demo version."
+msgstr "Versión de demostración."
+
+msgid "Limits: %1$d topics in the queue and %2$d generated posts in total (%3$d used)."
+msgstr "Límites: %1$d temas en cola y %2$d entradas generadas en total (%3$d usadas)."
+
+msgid "Developed by"
+msgstr "Desarrollado por"
+
+msgid "Gemini API key"
+msgstr "Clave de API de Gemini"
+
+msgid "Defined in wp-config.php (ABIAD_GEMINI_KEY)"
+msgstr "Definida en wp-config.php (ABIAD_GEMINI_KEY)"
+
+msgid "•••••••• saved (leave empty to keep it)"
+msgstr "•••••••• guardada (deja vacío para conservarla)"
+
+msgid "Paste your key here"
+msgstr "Pega aquí tu clave"
+
+msgid "Get a free one at %s."
+msgstr "Consigue una gratis en %s."
+
+msgid "Default: %s."
+msgstr "Por defecto: %s."
+
+msgid "Model"
+msgstr "Modelo"
+
+msgid "Language"
+msgstr "Idioma"
+
+msgid "The language the articles are written in."
+msgstr "El idioma en el que se escriben los artículos."
+
+msgid "Tone"
+msgstr "Tono"
+
+msgid "Site context"
+msgstr "Contexto del sitio"
+
+msgid "Describe your business, niche and audience in 2-3 sentences."
+msgstr "Describe tu negocio, nicho y público en 2-3 frases."
+
+msgid "Approximate length"
+msgstr "Longitud aproximada"
+
+msgid "words"
+msgstr "palabras"
+
+msgid "Final status"
+msgstr "Estado final"
+
+msgid "Draft"
+msgstr "Borrador"
+
+msgid "Pending review"
+msgstr "Pendiente de revisión"
+
+msgid "In the demo nothing is published automatically: everything goes through review."
+msgstr "En la demo no se publica nada automáticamente: todo pasa por revisión."
+
+msgid "Save settings"
+msgstr "Guardar ajustes"
+
+msgid "Test Gemini connection"
+msgstr "Probar conexión con Gemini"
+
+msgid "One topic per line. Format: %1$s (the keyword is optional). The %2$s is processed on each run and removed once generated. Maximum %3$d topics in the demo."
+msgstr "Un tema por línea. Formato: %1$s (la palabra clave es opcional). La %2$s se procesa en cada ejecución y se elimina al generarse. Máximo %3$d temas en la demo."
+
+msgid "Topic | keyword"
+msgstr "Tema | palabra clave"
+
+msgid "first line"
+msgstr "primera línea"
+
+msgid "How to care for a succulent at home | succulent care"
+msgstr "Cómo cuidar una planta suculenta en casa | cuidar suculentas"
+
+msgid "Best ceramic mugs to give as gifts | ceramic mugs"
+msgstr "Mejores tazas de cerámica para regalar | tazas de cerámica"
+
+msgid "Save queue"
+msgstr "Guardar cola"
+
+msgid "Topics in queue: %d."
+msgstr "Temas en cola: %d."
+
+msgid "No schedule"
+msgstr "Sin programación"
+
+msgid "Once, in 1 hour"
+msgstr "Una sola vez, dentro de 1 hora"
+
+msgid "Every hour"
+msgstr "Cada hora"
+
+msgid "Once a day"
+msgstr "Una vez al día"
+
+msgid "Run now"
+msgstr "Generar ahora"
+
+msgid "Processes one topic from the queue in this same request (it may take up to a minute)."
+msgstr "Procesa un tema de la cola en esta misma petición (puede tardar hasta un minuto)."
+
+msgid "Generate 1 post now"
+msgstr "Generar 1 post ahora"
+
+msgid "Next run: %s"
+msgstr "Próxima ejecución: %s"
+
+msgid "WP-Cron only fires when someone visits the site. Each run processes a single topic."
+msgstr "WP-Cron solo se dispara cuando alguien visita la web. Cada ejecución procesa un único tema."
+
+msgid "Save schedule"
+msgstr "Guardar programación"
+
+msgid "Info"
+msgstr "Info"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Error"
+msgstr "Error"
+
+msgid "Clear log"
+msgstr "Vaciar registro"
+
+msgid "Date"
+msgstr "Fecha"
+
+msgid "Topic"
+msgstr "Tema"
+
+msgid "Status"
+msgstr "Estado"
+
+msgid "Message"
+msgstr "Mensaje"
+
+msgid "Post"
+msgstr "Entrada"
+
+msgid "No entries yet."
+msgstr "Sin registros todavía."
+
+msgid "Edit"
+msgstr "Editar"
+
+msgid "What this demo is"
+msgstr "Qué es esta demo"
+
+msgid "A reduced version of %s, a WordPress plugin that writes complete posts with AI and leaves them ready in the block editor. This demo keeps the architecture and the admin panel, but with a single provider and usage limits."
+msgstr "Es una versión reducida de %s, un plugin de WordPress que escribe entradas completas con IA y las deja listas en el editor de bloques. Esta demo conserva la arquitectura y el panel, pero con un único proveedor y límites de uso."
+
+msgid "What the demo includes"
+msgstr "Qué incluye la demo"
+
+msgid "A topic queue with an optional keyword."
+msgstr "Cola de temas con palabra clave opcional."
+
+msgid "Text generation with Google Gemini, converted to native Gutenberg blocks (headings, paragraphs and lists)."
+msgstr "Generación de texto con Google Gemini y conversión a bloques nativos de Gutenberg (títulos, párrafos y listas)."
+
+msgid "Manual or scheduled runs with WP-Cron, one topic per run, with a lock against overlapping runs."
+msgstr "Ejecución manual o programada con WP-Cron, un tema por ejecución, con bloqueo contra ejecuciones solapadas."
+
+msgid "Activity log and error handling with retries."
+msgstr "Registro de actividad y gestión de errores con reintentos."
+
+msgid "API key stored masked, or defined in wp-config.php (ABIAD_GEMINI_KEY)."
+msgstr "Clave de API guardada enmascarada o definida en wp-config.php (ABIAD_GEMINI_KEY)."
+
+msgid "What only the full (private) version includes"
+msgstr "Qué incluye solo la versión completa (privada)"
+
+msgid "More text providers: OpenAI, Claude and compatible APIs."
+msgstr "Más proveedores de texto: OpenAI, Claude y APIs compatibles."
+
+msgid "Featured images with vision-based quality control and AVIF compression."
+msgstr "Imágenes destacadas con control de calidad por visión y compresión AVIF."
+
+msgid "Automatic internal links (products, categories, pages)."
+msgstr "Enlaces internos automáticos (productos, categorías, páginas)."
+
+msgid "Multilingual support with Polylang and WPML."
+msgstr "Multiidioma con Polylang y WPML."
+
+msgid "SEO (Yoast, Rank Math, SEOPress) and social networks."
+msgstr "SEO (Yoast, Rank Math, SEOPress) y redes sociales."
+
+msgid "Automatic resume, image regeneration and a built-in usage guide."
+msgstr "Reanudación automática, regeneración de imágenes y guía de uso integrada."
+
+msgid "Interested in the full version or a commercial license? Write to me at %s."
+msgstr "¿Te interesa la versión completa o una licencia comercial? Escríbeme en %s."
+
+msgid "Settings saved."
+msgstr "Ajustes guardados."
+
+msgid "Queue saved (%d topics)."
+msgstr "Cola guardada (%d temas)."
+
+msgid "The demo allows a maximum of %d."
+msgstr "La demo admite un máximo de %d."
+
+msgid "Schedule saved. Next run: %s"
+msgstr "Programación guardada. Próxima ejecución: %s"
+
+msgid "Schedule disabled."
+msgstr "Programación desactivada."
+
+msgid "Log cleared."
+msgstr "Registro vaciado."
+
+msgid "The Gemini API key is missing."
+msgstr "Falta la clave de API de Gemini."
+
+msgid "Error: %s"
+msgstr "Error: %s"
+
+msgid "Connection successful. Model response: %s"
+msgstr "Conexión correcta. Respuesta del modelo: %s"
+
+msgid "A run is already in progress (the lock expires after 15 minutes)."
+msgstr "Ya hay una ejecución en curso (el bloqueo caduca a los 15 minutos)."
+
+msgid "Exception: %s"
+msgstr "Excepción: %s"
+
+msgid "Demo limit reached (%d posts). The full version has no such limit."
+msgstr "Límite de la demo alcanzado (%d entradas). La versión completa no tiene este límite."
+
+msgid "The queue is empty."
+msgstr "La cola está vacía."
+
+msgid "Empty queue line discarded."
+msgstr "Línea de cola vacía descartada."
+
+msgid "The Gemini API key is not configured. Set it in Settings."
+msgstr "La clave de API de Gemini no está configurada. Defínela en Ajustes."
+
+msgid "Starting generation (%s)."
+msgstr "Iniciando generación (%s)."
+
+msgid "Gemini: %s"
+msgstr "Gemini: %s"
+
+msgid "Could not create the post: %s"
+msgstr "No se pudo crear la entrada: %s"
+
+msgid "Post created: “%s”."
+msgstr "Entrada creada: «%s»."
+
+msgid "The AI did not return valid JSON. Retry or try another model."
+msgstr "La IA no devolvió un JSON válido. Reintenta o prueba otro modelo."
+
+msgid "No response from Gemini."
+msgstr "Sin respuesta de Gemini."
+
+msgid "Empty response (finishReason: %s)."
+msgstr "Respuesta vacía (finishReason: %s)."
+
+msgid "unknown"
+msgstr "desconocido"
