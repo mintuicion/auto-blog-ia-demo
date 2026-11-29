@@ -1,0 +1,30 @@
+Copyright (c) 2026 Juan Jiménez-Castellanos-Carmona (Mintuicion). All rights reserved.
+
+This repository and its contents, including the "Auto Blog IA (Demo)" plugin
+(the "Software"), are published for portfolio and evaluation purposes only.
+
+PERMITTED
+You may view the source code and clone it locally for the sole purpose of
+evaluating the author's work (for example, recruiters, hiring managers and
+technical reviewers). You may also install the Software on a local or testing
+WordPress site, for a limited period, strictly to evaluate it. You may also
+fork the repository within GitHub, as permitted by the GitHub Terms of Service.
+
+NOT PERMITTED WITHOUT PRIOR WRITTEN PERMISSION FROM THE AUTHOR
+- Installing or using the Software on any production website, application,
+  product or service, whether personal, commercial or for a client.
+- Copying, modifying, merging, translating or creating derivative works.
+- Distributing, sublicensing, selling, renting or hosting the Software, in
+  whole or in part.
+- Removing or altering this notice or any copyright notice in the code.
+
+No other license or right is granted, expressly or by implication.
+
+To request permission or a commercial license, contact the author at:
+https://mintuicion.com
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM THE
+USE OF THE SOFTWARE.
